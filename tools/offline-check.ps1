@@ -1,9 +1,11 @@
 #Requires -Version 7.0
+
 <#
 .SYNOPSIS
   Checks the offline settings of the running Qwen4 llama-server. Run it in PowerShell 7 while the
   server is up:
     .\tools\offline-check.ps1                (add -ApiKey <key> if you started it with --api-key)
+    .\tools\offline-check.ps1 -ModelPath <file>   (if you started it with -ModelPath)
   Changes nothing on the PC. Prints PASS / FAIL / NOTE lines; exit code 1 if anything failed.
 
   It checks the server: how it was started, what it listens on, where its sockets go while it
@@ -11,12 +13,14 @@
   The only address it names besides this PC is 192.0.2.1, a reserved test address that leads
   nowhere (used to see whether the server would try to go out).
 #>
-param([ValidateRange(1024, 65535)] [int]$Port = 9931, [string]$ApiKey, [int]$WatchSeconds = 6)
+param([ValidateRange(1024, 65535)] [int]$Port = 9931, [string]$ApiKey, [int]$WatchSeconds = 6, [string]$ModelPath)
 . "$PSScriptRoot\paths.ps1"
 . "$PSScriptRoot\offline-common.ps1"
 $exePath = Resolve-QwenServer
 # folders the server may load files from: this repository, and wherever your own settings point
-$allowed = @($QwenRoot) + @($env:QWEN4_MODEL, $env:QWEN4_MMPROJ | Where-Object { $_ } | ForEach-Object { Split-Path -Parent ([IO.Path]::GetFullPath($_)) })
+# (without the trailing backslash, so that a model kept in a drive root such as D:\ is matched too)
+$allowed = @($QwenRoot) + @($ModelPath, $env:QWEN4_MODEL, $env:QWEN4_MMPROJ | Where-Object { $_ } |
+    ForEach-Object { Convert-Path -LiteralPath $_ -ErrorAction SilentlyContinue } | ForEach-Object { (Split-Path -Parent $_).TrimEnd('\') })
 $fail = 0
 function Pass($m) { Write-Host "PASS  $m" -ForegroundColor Green }
 function Fail($m) { Write-Host "FAIL  $m" -ForegroundColor Red; $script:fail++ }
@@ -85,7 +89,7 @@ foreach ($p in $procs) {
     if ($flags['--offline']) { Pass "$id started with --offline (no model downloads)" } else { Fail "$id not started with --offline" }
     if ($flags['--host'] -and -not ($flags['--host'] | Where-Object { $_ -cne '127.0.0.1' })) { Pass "$id --host 127.0.0.1" } else { Fail "$id --host is '$($flags['--host'] -join ',')' (must be 127.0.0.1 only)" }
     if ($flags['--cors-origins'] -and -not ($flags['--cors-origins'] | Where-Object { $_ -cne 'localhost' })) { Pass "$id --cors-origins localhost (API calls from other websites are refused)" } else { Fail "$id --cors-origins is '$($flags['--cors-origins'] -join ',')' (must be localhost)" }
-    foreach ($f in '-m', '--mmproj', '--path') { foreach ($v in @($flags[$f])) { if ($v -and ($v -match '\.\.' -or -not ($allowed | Where-Object { $v.StartsWith("$_\", [StringComparison]::OrdinalIgnoreCase) }))) { Fail "$id $f points outside this folder and your model folder: $v" } } }
+    foreach ($f in '-m', '--mmproj', '--path') { foreach ($v in @($flags[$f])) { if ($v -and ($v -match '\.\.' -or -not ($allowed | Where-Object { $v.StartsWith("$_\", [StringComparison]::OrdinalIgnoreCase) }))) { Fail "$id $f points outside this folder and your model folder: $v$(if ($f -ne '--path') { ' (if you chose that file, run this check with -ModelPath <file>)' })" } } }
     if ($flags['--mmproj']) { $vision = $true }
     if ($flags['--no-ui'] -or $flags['--no-webui']) { $uiOff = $true }
     if ($flags['--path']) { $uiPath = @($flags['--path'])[-1] }

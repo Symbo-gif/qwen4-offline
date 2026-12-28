@@ -10,14 +10,15 @@ Thanks for helping. Bug reports, fixes, documentation and reports from other har
 
 ## Working on the code
 
-You need Windows, [PowerShell 7](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows).
+You need Windows and [PowerShell 7.3](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows) or newer.
 The tests need no model and no GPU:
 
 ```powershell
 .\tests\Test-Launchers.ps1
 ```
 
-`-DryRun` on a launcher runs every check and prints the command line without starting anything.
+`.\start-qwen4.ps1 -DryRun` checks the files and settings and prints the command line without starting anything
+(it does not check that the port is free).
 
 ## Pull requests
 

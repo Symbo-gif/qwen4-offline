@@ -16,8 +16,10 @@
 - A launcher that splits a 35B mixture-of-experts model across an 8 GB GPU and system RAM
 - A server that listens on `127.0.0.1` only and cannot download anything
 - A protected copy of llama.cpp's chat page that cannot load pictures or scripts from the internet
-- A chat window (Chrome or Edge) with its own profile that cannot reach the internet at all
-- A script that checks the running server and prints PASS or FAIL for each offline rule
+- A chat window with its own browser profile whose pages cannot reach the internet (use Chrome: with Edge,
+  the browser itself was seen connecting to Microsoft)
+- A script that checks the running server's offline settings and prints PASS, FAIL or NOTE lines (it does not
+  check the browser window)
 - An optional Windows Firewall rule
 
 > [!NOTE]
@@ -29,10 +31,12 @@
 
 - Windows 10 or 11 with [PowerShell 7.3+](https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows)
 - NVIDIA GPU with 8 GB of VRAM and 32 GB of RAM (tested: RTX 4060 8 GB)
-- About 40 GB of free disk space on an SSD
-- [llama.cpp](https://github.com/ggml-org/llama.cpp/releases), Windows x64 CUDA build (tested: **b13728**; the launcher uses `--moe-cache-mib`, a build without that flag will not work)
+- About 45 GB of free disk space on an SSD for the IQ4_XS model (50 GB for Q4_K_P)
+- [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13728), Windows x64 CUDA build (tested: **b13728**; the launcher uses `--moe-cache-mib`, a build without that flag will not work)
 - A Qwen4-35B-A3B GGUF (tested: [this build](https://huggingface.co/HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Aggressive), IQ4_XS and Q4_K_P)
 - Chrome (preferred) or Edge for the chat window
+- Python 3.12+ (only for `tools\smoke.ps1`)
+- [Git](https://git-scm.com/download/win), or download the repository as a ZIP from its **Code** button on GitHub
 
 ## Setup
 
@@ -41,11 +45,16 @@ git clone https://github.com/Symbo-gif/qwen4-offline
 cd qwen4-offline
 ```
 
-1. **llama.cpp:** from the [releases page](https://github.com/ggml-org/llama.cpp/releases) download the Windows x64 CUDA zip and its CUDA
-   runtime zip, and unpack both into `llama.cpp\b13728\` (name the folder after the build).
-2. **Model:** put the `.gguf` file anywhere under `models\`.
+1. **llama.cpp:** from [release b13728](https://github.com/ggml-org/llama.cpp/releases/tag/b13728) download
+   `llama-b13728-bin-win-cuda-12.4-x64.zip` and `cudart-llama-bin-win-cuda-12.4-x64.zip` (the tested pair),
+   and unpack both into `llama.cpp\b13728\` (name the folder after the build).
+2. **Model:** put the `.gguf` file anywhere under `models\`. To use `-Vision`, also download
+   `mmproj-Qwen4-35B-A3B-Uncensored-HauhauCS-Aggressive-f16.gguf` (about 0.9 GB) from the
+   [model page](https://huggingface.co/HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Aggressive) and put it in the same folder as the model.
 
 Keep them elsewhere instead by setting `QWEN4_LLAMA_SERVER` and `QWEN4_MODEL` to their full paths.
+The folder that holds `llama-server.exe` (also one found on PATH) must still be named after the build,
+for example `b13728`, or the chat page stays off.
 If you downloaded this repository as a ZIP, run `Get-ChildItem -Recurse *.ps1 | Unblock-File` once.
 
 3. **Set the remote tunnel helper aside:** move `llama-connect.exe`, if your build has it, out of the
@@ -67,6 +76,7 @@ In a second window, while that server runs (do not chat in the unprotected page)
 ```
 
 Stop the first server with Ctrl+C. Without this step everything works except the chat page.
+If you built the page with an earlier version of these scripts, build it once more.
 
 5. Optional desktop shortcut:
 
@@ -81,7 +91,7 @@ Stop the first server with Ctrl+C. Without this step everything works except the
 | Start the model and open the chat | the **Qwen4 Offline** shortcut, or `.\qwen4-shortcut.ps1` |
 | Start the model only | `.\start-qwen4.ps1` (`-Vision` to accept pictures) |
 | Open the chat window | `.\chat-qwen4.ps1` |
-| Verify the running server | `.\tools\offline-check.ps1` |
+| Verify the running server | `.\tools\offline-check.ps1` (add `-ModelPath <file>` if you started it with that) |
 | Block llama.cpp in the firewall (administrator) | `.\tools\firewall-block.ps1` |
 | Benchmark / smoke test | `.\tools\bench.ps1`, `.\tools\smoke.ps1` |
 

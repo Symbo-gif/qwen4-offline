@@ -24,4 +24,4 @@ spare-time project: expect a first answer within about a week.
 - Other programs running under your account can call the local API.
 - A normal browser (not the one `chat-qwen4.ps1` opens) can still open links you click.
 - Running `llama-server.exe` by hand bypasses every protection.
-- The optional firewall script covers only the programs in the llama.cpp folder.
+- The optional firewall script covers only the llama.cpp programs in the folder of `llama-server.exe` and its subfolders.

@@ -2,6 +2,7 @@
 # Functional smoke test for a running llama-server: thinking, tool calling (incl. round trip), Anthropic endpoint.
 param([string]$Url = 'http://127.0.0.1:9931')
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot\paths.ps1"
 if ($Url -notmatch '^http://(127\.0\.0\.1|localhost)(:\d+)?/?$') { throw 'This helper only talks to the local server (http://127.0.0.1:<port>).' }
 $Url = $Url.TrimEnd('/')
 function Post($path, $obj, $headers = @{}) {
@@ -74,7 +75,8 @@ try {
     # only run generated code that is a plain pure function (no imports, I/O, eval or dunder access)
     if (($code -replace '__name__|__main__', '') -match '(?m)\b(import|open|exec|eval|compile|input|globals|getattr|subprocess|os\.|sys\.)\b|__') { throw "generated code uses disallowed constructs; not executed:`n$code" }
     $test = $code + "`nassert merge_intervals([[1,3],[2,6],[8,10],[15,18]]) == [[1,6],[8,10],[15,18]]`nassert merge_intervals([[1,4],[4,5]]) == [[1,5]]`nassert merge_intervals([]) == []`nassert merge_intervals([[5,7],[1,2]]) == [[1,2],[5,7]]`nprint('tests ok')"
+    $python = Resolve-QwenPython
     $tmp = Join-Path $env:TEMP "qwen4_smoke_$PID.py"; Set-Content -Path $tmp -Value $test -Encoding utf8
-    $out = python -I $tmp 2>&1 | Out-String; Remove-Item $tmp -Force
+    $out = & $python -I $tmp 2>&1 | Out-String; Remove-Item $tmp -Force
     Show 'coding task' ($out -match 'tests ok') "$($r.usage.completion_tokens) tokens at $([math]::Round($r.timings.predicted_per_second,1)) tok/s; run: $($out.Trim().Split("`n")[-1])"
 } catch { Show 'coding task' $false $_.Exception.Message }
